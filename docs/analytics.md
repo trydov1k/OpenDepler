@@ -17,7 +17,7 @@ OpenDepler — самостоятельный проект с открытым �
 | Язык | Go |
 | Среда исполнения | OpenBSD |
 | Контейнеризация | Собственный механизм запуска с отдельной корневой файловой системой на основе chroot |
-| Управление | Клиент `opendepler` и один постоянно работающий демон `opendeplerd` на каждом сервере OpenBSD |
+| Управление | Клиент `opendepler` (`odep`) и один постоянно работающий демон `opendeplerd` на каждом сервере OpenBSD |
 | Сборка | На целевом сервере, на другом компьютере или сервере, в GitHub Actions |
 | Распространение | Передача готовых образов без собственного Registry на первом этапе |
 | Пользовательский опыт | Управление отдельным контейнером и целым проектом по аналогии с Docker Compose |
@@ -238,19 +238,77 @@ OpenDepler — самостоятельный проект с открытым �
 
 Сжатие архивов отложено. При удалении контейнера удаляются его файловые журналы. История событий в SQLite хранится отдельно, по умолчанию 30 дней.
 
-### Предлагаемый интерфейс
+### 5.7. Командная строка
 
-Команды ниже иллюстрируют сценарий. Имя исполняемого файла, флаги и формат конфигурации пока открыты.
+**Принято.** `odep` и `opendepler` вызывают один клиент с одинаковыми командами, настройками и кодами завершения. При установке короткое имя предоставляется через символическую ссылку на `opendepler`. Серверная служба сохраняет имя `opendeplerd`.
+
+Ниже приведён целевой интерфейс проекта. Примеры независимы. Наличие команды в списке не означает, что она уже реализована.
+
+#### Контейнеры
+
+`create` создаёт контейнер без запуска. `run` объединяет создание и запуск. Флаг `-d` запускает приложение в фоне. Для обращения к существующему контейнеру применяются правила раздела 4.3.
 
 ```sh
-opendepler compose up -d --build
-opendepler ps
-opendepler logs api
-opendepler restart api
-opendepler compose down
+odep create --name brs-api brscalculator:1.0
+odep run -d --name brs-api brscalculator:1.0
+odep start brs-api
+odep stop brs-api
+odep restart brs-api
+odep kill brs-api
+odep rm brs-api
+odep ps
+odep ps -a
+odep inspect brs-api
+odep rename brs-api brs-production
+odep logs -f brs-api
+odep stats
+odep exec -it brs-api /bin/sh
 ```
 
-Для отдельного образа планируются сборка, отправка, импорт и запуск. Для контейнера — просмотр состояния, остановка, повторный запуск и удаление. Для проекта — совместное обновление и остановка сервисов с сохранением томов.
+#### Образы
+
+```sh
+odep images
+odep build -t brscalculator:1.0 .
+odep pull brscalculator:1.0
+odep rmi brscalculator:1.0
+odep save brscalculator:1.0 -o image.tar
+odep load -i image.tar
+```
+
+#### Проекты
+
+```sh
+odep compose up -d
+odep compose up -d --build
+odep compose down
+odep compose restart
+odep compose logs -f
+odep compose ps
+```
+
+#### Система
+
+```sh
+odep version
+odep info
+odep events
+odep system df
+odep system prune
+```
+
+#### Удалённое управление
+
+```sh
+odep context create home --host ssh://ops@192.168.0.110
+odep context use home
+odep context list
+odep context rm home
+```
+
+#### Предложение для эксперимента № 2
+
+Для проверки двух независимых экземпляров и восстановления управления предлагаются `create`, `start`, `stop`, `restart`, `rm`, `ps` с поддержкой `-a`, `inspect`, `logs` и `events`. Объём эксперимента и способ указания подготовленного дерева вместо зарегистрированного образа ещё предстоит согласовать.
 
 ### Обновление и откат
 
